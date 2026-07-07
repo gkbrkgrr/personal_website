@@ -1,0 +1,9 @@
+data/
+docs/
+files/
+images/
+tests/
+logs/
+__pycache__
+.venv/
+cloudflare_config.yaml

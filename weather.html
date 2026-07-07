@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>WeatherMaps — gkbrkgrr</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/weather.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- ===== Navbar ===== -->
+  <nav class="navbar">
+    <div class="navbar__inner">
+      <a href="/" class="navbar__brand">gkbrkgrr</a>
+      <button class="navbar__toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="navbar__links">
+        <li><a href="/">About</a></li>
+        <li><a href="/weather" class="active">WeatherMaps</a></li>
+        <li><a href="/pointforecasts">PointForecasts</a></li>
+        <li><a href="/dontaskme">Don'tAskMe</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ===== Controls ===== -->
+  <div class="weather-controls">
+    <div class="weather-controls__inner">
+      <div class="weather-controls__drops">
+        <label class="wc-label">
+          <span>Model</span>
+          <select id="sel-model">
+            <option value="gfs">GFS</option>
+            <option value="ecmwf-hres">ECMWF HRES</option>
+            <option value="icon">ICON</option>
+          </select>
+        </label>
+
+        <label class="wc-label">
+          <span>Shade</span>
+          <select id="sel-shade">
+            <option value="none">None</option>
+            <option value="cape">CAPE</option>
+            <option value="tp">Hourly Accum. Precipitation</option>
+            <option value="prmsl">MSLP</option>
+            <option value="t2m" selected>2m Temperature</option>
+            <option value="d2m">2m Dew Point</option>
+            <option value="wind10m">10m Wind Speed</option>
+            <option value="hgt850">850mb Height</option>
+            <option value="tmp850">850mb Temperature</option>
+            <option value="wind850">850mb Wind Speed</option>
+            <option value="rvort850">850mb Rel. Vorticity</option>
+            <option value="hgt700">700mb Height</option>
+            <option value="tmp700">700mb Temperature</option>
+            <option value="wind700">700mb Wind Speed</option>
+            <option value="rvort700">700mb Rel. Vorticity</option>
+            <option value="rh700">700mb Rel. Humidity</option>
+            <option value="hgt500">500mb Height</option>
+            <option value="tmp500">500mb Temperature</option>
+            <option value="wind500">500mb Wind Speed</option>
+            <option value="rvort500">500mb Rel. Vorticity</option>
+            <option value="thickness">500-1000mb Thickness</option>
+            <option value="hgt300">300mb Height</option>
+            <option value="tmp300">300mb Temperature</option>
+            <option value="wind300">300mb Wind Speed</option>
+            <option value="hgt200">200mb Height</option>
+            <option value="tmp200">200mb Temperature</option>
+            <option value="wind200">200mb Wind Speed</option>
+            
+          </select>
+        </label>
+
+        <label class="wc-label">
+          <span>Isoline</span>
+          <div style="display:flex;flex-direction:row;align-items:center;gap:6px;">
+            <select id="sel-isoline">
+              <option value="none" selected>None</option>
+              <option value="tp">Hourly Accum. Precipitation</option>
+              <option value="prmsl">MSLP</option>
+              <option value="t2m">2m Temperature</option>
+              <option value="d2m">2m Dew Point</option>
+              <option value="wind10m">10m Wind Speed</option>
+              <option value="hgt850">850mb Height</option>
+              <option value="tmp850">850mb Temperature</option>
+              <option value="wind850">850mb Wind Speed</option>
+              <option value="rvort850">850mb Rel. Vorticity</option>
+              <option value="hgt700">700mb Height</option>
+              <option value="tmp700">700mb Temperature</option>
+              <option value="wind700">700mb Wind Speed</option>
+              <option value="rvort700">700mb Rel. Vorticity</option>
+              <option value="rh700">700mb Rel. Humidity</option>
+              <option value="hgt500">500mb Height</option>
+              <option value="tmp500">500mb Temperature</option>
+              <option value="wind500">500mb Wind Speed</option>
+              <option value="rvort500">500mb Rel. Vorticity</option>
+              <option value="thickness">500-1000mb Thickness</option>
+              <option value="hgt300">300mb Height</option>
+              <option value="tmp300">300mb Temperature</option>
+              <option value="wind300">300mb Wind Speed</option>
+              <option value="hgt200">200mb Height</option>
+              <option value="tmp200">200mb Temperature</option>
+              <option value="wind200">200mb Wind Speed</option>
+            </select>
+            <div class="wc-isoline-opts" style="display:flex;flex-direction:column;gap:0;">
+              <label class="wc-toggle">
+                <input type="checkbox" id="iso-color">
+                <span class="wc-toggle__track"></span>
+                Colored
+              </label>
+              <label class="wc-inline">
+                Thickness:
+                <input type="range" id="iso-width" min="1" max="3" value="1" step="1">
+              </label>
+            </div>
+          </div>
+        </label>
+
+        <label class="wc-label">
+          <span>Wind Barbs</span>
+          <div style="display:flex;flex-direction:row;align-items:center;gap:6px;">
+            <select id="sel-wind">
+              <option value="none" selected>None</option>
+              <option value="wind10m">10m Wind</option>
+              <option value="wind850">850mb Wind</option>
+              <option value="wind700">700mb Wind</option>
+              <option value="wind500">500mb Wind</option>
+              <option value="wind300">300mb Wind</option>
+              <option value="wind250">250mb Wind</option>
+              <option value="wind200">200mb Wind</option>
+            </select>
+            <div class="wc-isoline-opts" style="display:flex;flex-direction:column;gap:0;">
+              <label class="wc-toggle">
+                <input type="checkbox" id="wind-color">
+                <span class="wc-toggle__track"></span>
+                Colored
+              </label>
+              <label class="wc-inline">
+                Density:
+                <input type="range" id="wind-density" min="1" max="3" value="1" step="1">
+              </label>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <div class="weather-controls__slider">
+        <label class="wc-label">
+           <span style="font-size:0.9rem;">Init: <strong id="init-label"></strong>&nbsp;&nbsp;&nbsp;&nbsp;Valid: <strong id="step-label"></strong></span>
+          <input type="range" id="sel-step" min="0" max="0" value="0" step="1">
+        </label>
+        <div class="weather-controls__step-btns">
+          <button id="btn-step-prev" title="Previous step">&laquo;</button>
+          <button id="btn-step-next" title="Next step">&raquo;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Map ===== -->
+  <div class="weather-main">
+    <div class="weather-panel weather-panel--center" id="map-panel">
+      <div class="weather-map" id="map"></div>
+    </div>
+
+    <div class="weather-panel__divider" id="panel-divider"></div>
+
+    <div class="weather-panel weather-panel--right" id="meteogram-panel">
+      <div class="weather-panel__header">
+        <button class="weather-panel__close" id="meteogram-close">&times;</button>
+      </div>
+      <div class="weather-panel__chart" id="meteogram-chart">
+        <div class="weather-panel__placeholder">Click on the map</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="js/colormaps.js"></script>
+  <script src="js/meteogram.js"></script>
+  <script src="js/weather.js"></script>
+</body>
+</html>

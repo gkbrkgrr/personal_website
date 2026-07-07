@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Skew-T Log-P — WeatherMaps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; font-family: 'Inter', sans-serif; background: #fff; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    .skewt-chart {
+      flex: 1; min-height: 0; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      background: #f8fafc;
+    }
+    .skewt-chart img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      display: block;
+    }
+    .skewt-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+    .skewt-infobox {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid #ccc; border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px; font-family: 'Inter', monospace; color: #333;
+      line-height: 1.6; pointer-events: none; display: none;
+      white-space: pre;
+    }
+    .skewt-placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; font-style: italic; font-size: 0.9rem;
+    }
+    .skewt-topbar {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 12px; border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc; font-size: 0.8rem; color: #475569;
+    }
+    .skewt-btn {
+      font-size: 0.8rem; padding: 6px 16px; border: none;
+      border-radius: 8px; background: #0ea5e9; color: #fff;
+      cursor: pointer; font-weight: 600; font-family: inherit;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+    .skewt-btn:hover {
+      background: #0284c7;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="skewt-topbar">
+    <span id="skewt-info"></span>
+    <button id="btn-download" class="skewt-btn">Download PNG</button>
+  </div>
+  <div class="skewt-chart" id="skewt-container">
+    <img id="skewt-img" alt="Skew-T diagram">
+    <svg class="skewt-overlay" id="skewt-overlay"></svg>
+    <div class="skewt-infobox" id="skewt-infobox"></div>
+    <div class="skewt-placeholder" id="skewt-placeholder">Loading...</div>
+  </div>
+
+  <script>
+    (function () {
+      window.resizeTo(1330, 900);
+
+      var params = new URLSearchParams(window.location.search);
+      var model = params.get('model') || 'gfs';
+      var step = params.get('step') || '0';
+      var lat = params.get('lat') || '45';
+      var lon = params.get('lon') || '18';
+
+      var imgEl = document.getElementById('skewt-img');
+      var overlayEl = document.getElementById('skewt-overlay');
+      var infoEl = document.getElementById('skewt-infobox');
+      var placeEl = document.getElementById('skewt-placeholder');
+
+      var profileData = null;
+      var imgLoaded = false;
+
+      var imgUrl = '/api/skewt_image/' + model + '/' + step +
+        '?lat=' + parseFloat(lat).toFixed(6) + '&lon=' + parseFloat(lon).toFixed(6);
+      var profileUrl = '/api/skewt_profile/' + model + '/' + step +
+        '?lat=' + parseFloat(lat).toFixed(6) + '&lon=' + parseFloat(lon).toFixed(6);
+
+      document.title = 'Skew-T ' + model.toUpperCase() + ' (' +
+        parseFloat(lat).toFixed(1) + '°,' + parseFloat(lon).toFixed(1) + '°)';
+
+      imgEl.onload = function () { imgLoaded = true; };
+      imgEl.onerror = function () {
+        placeEl.textContent = 'Failed to load chart';
+      };
+      imgEl.src = imgUrl;
+
+      document.getElementById('btn-download').addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.href = imgUrl;
+        a.download = 'skewt.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      fetch(profileUrl)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          profileData = data;
+          placeEl.style.display = 'none';
+          setupCursor();
+        })
+        .catch(function (err) {
+          placeEl.textContent = 'Failed to load: ' + err.message;
+        });
+
+      function setupCursor() {
+        if (!profileData || !profileData.levels) return;
+
+        var levels = profileData.levels.filter(function (l) { return l.ny != null; });
+        if (levels.length === 0) return;
+
+        overlayEl.addEventListener('mousemove', function (e) {
+          var rect = overlayEl.getBoundingClientRect();
+          var my = e.clientY - rect.top;
+          var H = rect.height;
+          if (H === 0) return;
+
+          var nyCursor = 1 - my / H;
+
+          var closest = null;
+          var minDist = Infinity;
+          levels.forEach(function (l) {
+            var d = Math.abs(l.ny - nyCursor);
+            if (d < minDist) { minDist = d; closest = l; }
+          });
+
+          if (!closest) { infoEl.style.display = 'none'; return; }
+
+          var lines = [];
+          lines.push('P: ' + Math.round(closest.p) + ' hPa');
+          if (closest.t != null) lines.push('T: ' + closest.t.toFixed(1) + ' \u00b0C');
+          if (closest.td != null) lines.push('Td: ' + closest.td.toFixed(1) + ' \u00b0C');
+          if (closest.spd != null && closest.dir != null) {
+            var kt = Math.round(closest.spd * 1.94384);
+            lines.push('Wind: ' + kt + ' kt @ ' + Math.round(closest.dir) + '\u00b0');
+          }
+
+          infoEl.textContent = lines.join('\n');
+          infoEl.style.display = 'block';
+        });
+
+        overlayEl.addEventListener('mouseleave', function () {
+          infoEl.style.display = 'none';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

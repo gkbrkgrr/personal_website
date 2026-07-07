@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Don'tAskMe — gkbrkgrr</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/forecast.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar__inner">
+      <a href="/" class="navbar__brand">gkbrkgrr</a>
+      <button class="navbar__toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="navbar__links">
+        <li><a href="/">About</a></li>
+        <li><a href="/weather">WeatherMaps</a></li>
+        <li><a href="/pointforecasts">PointForecasts</a></li>
+        <li><a href="/dontaskme" class="active">Don'tAskMe</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="fc-container">
+    <div class="fc-search">
+      <div class="fc-search__greeting">Hello Gökberk, what is the weather like at</div>
+      <div class="fc-search__row">
+        <input
+          id="fc-search-input"
+          class="fc-search__input"
+          type="text"
+          placeholder="Search for a city or place…"
+          autocomplete="off"
+        >
+        <button id="fc-search-clear" class="fc-search__clear" aria-label="Clear search">&times;</button>
+        <div class="fc-search__suggestions" id="fc-search-suggestions"></div>
+      </div>
+    </div>
+
+    <div class="fc-tabs">
+      <button class="fc-tab fc-tab--active" data-model="consensus">Consensus</button>
+      <button class="fc-tab" data-model="ecmwf">ECMWF HRES</button>
+      <button class="fc-tab" data-model="icon">ICON</button>
+      <button class="fc-tab" data-model="gfs">GFS</button>
+    </div>
+
+    <div class="fc-days" id="fc-days">
+      <div class="fc-status">Search for a location to see the forecast.</div>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script src="js/forecast.js"></script>
+</body>
+</html>

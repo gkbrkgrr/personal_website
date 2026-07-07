@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skewt_background"
+version = "1.0.0"
+description = "Generate static Skew-T diagram background geometry as normalized JSON"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.11",
+    "metpy>=1.5",
+    "numpy>=1.26",
+]
+
+[project.scripts]
+generate-skewt-background = "skewt_background.__main__:main"

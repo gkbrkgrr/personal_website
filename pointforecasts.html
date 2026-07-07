@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Point Forecasts — gkbrkgrr</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+
+    .pf-controls {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--white);
+      padding: 8px 14px;
+    }
+    .pf-controls__row {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .pf-controls__row label {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 0.8rem; color: var(--slate-600); font-weight: 500;
+      white-space: nowrap;
+    }
+    .pf-controls__row select,
+    .pf-controls__row input {
+      padding: 4px 7px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.8rem; font-family: inherit; color: var(--text);
+      background: var(--white);
+    }
+    .pf-controls__row select:focus,
+    .pf-controls__row input:focus {
+      outline: 2px solid var(--sky-300);
+      outline-offset: -1px;
+    }
+    .pf-controls__row input[type="number"] { width: 95px; }
+
+    .pf-info {
+      font-size: 0.75rem; color: var(--slate-600);
+      padding: 4px 2px 0; min-height: 1.3em;
+    }
+    .pf-info--warn { color: #e53e3e; }
+
+    .pf-btn {
+      font-size: 0.75rem; padding: 6px 16px;
+      border: none; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      cursor: pointer; font-family: inherit; font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+    .pf-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+    .pf-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+    .pf-main {
+      flex: 1; min-height: 0; display: flex;
+    }
+
+    .pf-panel {
+      flex: 1; min-width: 0; display: flex; flex-direction: column;
+      border-left: 1px solid var(--border);
+    }
+    .pf-panel:first-child { border-left: none; }
+
+    .pf-skewt-chart {
+      flex: 1; min-height: 0; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      background: #f8fafc;
+    }
+    .pf-skewt-chart img {
+      max-width: 100%; max-height: 100%; object-fit: contain; display: block;
+    }
+    .pf-skewt-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+    .pf-skewt-infobox {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid #ccc; border-radius: 4px;
+      padding: 6px 10px; font-size: 12px;
+      color: #333; line-height: 1.6;
+      pointer-events: none; display: none; white-space: pre;
+      font-family: 'Inter', monospace;
+    }
+    .pf-placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; font-style: italic; font-size: 0.88rem;
+    }
+
+    .pf-meteogram-chart {
+      flex: 1; min-height: 0; position: relative;
+    }
+    .pf-meteogram-chart .pf-placeholder {
+      position: absolute;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .pf-main {
+        flex-direction: column;
+      }
+      .pf-panel {
+        flex: none;
+        min-height: 400px;
+      }
+      .pf-panel:first-child {
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .pf-skewt-chart {
+        min-height: 350px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .pf-controls {
+        padding: 6px 8px;
+      }
+      .pf-controls__row {
+        gap: 6px;
+      }
+      .pf-controls__row label {
+        font-size: 0.72rem;
+      }
+      .pf-controls__row input[type="number"] {
+        width: 70px;
+      }
+      .pf-controls__row select,
+      .pf-controls__row input {
+        font-size: 0.72rem;
+        padding: 3px 5px;
+      }
+      .pf-btn {
+        font-size: 0.7rem;
+        padding: 5px 12px;
+      }
+      }
+      .pf-panel {
+        min-height: 320px;
+      }
+      .pf-skewt-chart {
+        min-height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar__inner">
+      <a href="/" class="navbar__brand">gkbrkgrr</a>
+      <button class="navbar__toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="navbar__links">
+        <li><a href="/">About</a></li>
+        <li><a href="/weather">WeatherMaps</a></li>
+        <li><a href="/pointforecasts" class="active">PointForecasts</a></li>
+        <li><a href="/dontaskme">Don'tAskMe</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="pf-controls">
+    <div class="pf-controls__row">
+      <label>Model
+        <select id="pf-model">
+          <option value="gfs">GFS</option>
+          <option value="ecmwf-hres">ECMWF HRES</option>
+          <option value="icon">ICON</option>
+        </select>
+      </label>
+      <label>Lat
+        <input id="pf-lat" type="number" min="-90" max="90" step="0.01" placeholder="-90 … 90">
+      </label>
+      <label>Lon
+        <input id="pf-lon" type="number" min="-180" max="180" step="0.01" placeholder="-180 … 180">
+      </label>
+      <label>Valid Time (UTC)
+        <input id="pf-datetime" type="text" placeholder="YYYY-MM-DD HH" style="width:155px;">
+        <span style="font-size:0.78rem;color:var(--slate-600);">Z</span>
+      </label>
+      <button class="pf-btn" id="pf-download-skewt" disabled>Download Skew-T</button>
+      <button class="pf-btn" id="pf-download-met" disabled>Download Meteogram</button>
+    </div>
+    <div class="pf-info" id="pf-info"></div>
+  </div>
+
+  <div class="pf-main">
+    <div class="pf-panel">
+      <div class="pf-skewt-chart" id="pf-skewt-container">
+        <img id="pf-skewt-img" alt="Skew-T diagram" style="display:none">
+        <svg class="pf-skewt-overlay" id="pf-skewt-overlay"></svg>
+        <div class="pf-skewt-infobox" id="pf-skewt-infobox"></div>
+        <div class="pf-placeholder" id="pf-skewt-placeholder">Select valid time to load sounding</div>
+      </div>
+    </div>
+    <div class="pf-panel">
+      <div class="pf-meteogram-chart" id="pf-meteogram-chart">
+        <div class="pf-placeholder">Enter coordinates to load</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/meteogram.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var modelEl = document.getElementById('pf-model');
+      var latEl = document.getElementById('pf-lat');
+      var lonEl = document.getElementById('pf-lon');
+      var dateTimeEl = document.getElementById('pf-datetime');
+      var infoEl = document.getElementById('pf-info');
+      var skewtImg = document.getElementById('pf-skewt-img');
+      var skewtOverlay = document.getElementById('pf-skewt-overlay');
+      var skewtInfobox = document.getElementById('pf-skewt-infobox');
+      var skewtPlaceholder = document.getElementById('pf-skewt-placeholder');
+      var meteogramChart = document.getElementById('pf-meteogram-chart');
+      var btnDownloadSkewT = document.getElementById('pf-download-skewt');
+      var btnDownloadMet = document.getElementById('pf-download-met');
+
+      var state = {
+        debounceTimer: null,
+        validTimeTimer: null,
+        meteogramFetched: false,
+        profileData: null,
+        resolvedStepHour: null,
+        resolvedStepIndex: null,
+        cycle: '',
+        steps: [],
+      };
+
+      function getModel() { return modelEl.value; }
+      function getLat() { var v = parseFloat(latEl.value); return isNaN(v) ? null : v; }
+      function getLon() { var v = parseFloat(lonEl.value); return isNaN(v) ? null : v; }
+
+      function getValidDateTime() {
+        var v = dateTimeEl.value.trim();
+        if (!v) return null;
+        var parts = v.split(/[\s-]+/);
+        if (parts.length < 4) return null;
+        var hour = parseInt(parts[3], 10);
+        if (isNaN(hour)) return null;
+        return { date: parts[0] + '-' + parts[1] + '-' + parts[2], hour: hour };
+      }
+
+      function canFetchMeteogram() {
+        return getModel() && getLat() !== null && getLon() !== null;
+      }
+
+      function canResolveStep() {
+        return state.cycle && state.steps.length > 0 && getValidDateTime() !== null;
+      }
+
+      function resolveStep() {
+        var dt = getValidDateTime();
+        if (!state.cycle || state.steps.length === 0 || !dt) return null;
+
+        var cyYear = parseInt(state.cycle.slice(0, 4), 10);
+        var cyMonth = parseInt(state.cycle.slice(4, 6), 10);
+        var cyDay = parseInt(state.cycle.slice(6, 8), 10);
+        var cyHour = parseInt(state.cycle.slice(8, 10), 10);
+
+        var dateParts = dt.date.split('-');
+        var vy = parseInt(dateParts[0], 10);
+        var vm = parseInt(dateParts[1], 10);
+        var vd = parseInt(dateParts[2], 10);
+        var vh = dt.hour;
+
+        var cycleMs = Date.UTC(cyYear, cyMonth - 1, cyDay, cyHour);
+        var validMs = Date.UTC(vy, vm - 1, vd, vh);
+
+        var desiredStep = Math.round((validMs - cycleMs) / 3600000);
+        var idx = state.steps.indexOf(desiredStep);
+        if (desiredStep < 0 || idx === -1) return null;
+
+        return { index: idx, hour: desiredStep };
+      }
+
+      function clearSkewT(msg) {
+        skewtImg.src = '';
+        skewtImg.style.display = 'none';
+        skewtPlaceholder.style.display = 'flex';
+        skewtPlaceholder.textContent = msg || 'Select valid time to load sounding';
+        skewtInfobox.style.display = 'none';
+        state.profileData = null;
+        state.resolvedStepHour = null;
+        state.resolvedStepIndex = null;
+        btnDownloadSkewT.disabled = true;
+        btnDownloadSkewT._imgUrl = null;
+      }
+
+      function fetchMeteogram() {
+        var model = getModel();
+        var lat = getLat();
+        var lon = getLon();
+        if (!canFetchMeteogram()) return;
+
+        meteogramChart.innerHTML = '<div class="pf-placeholder">Loading meteogram\u2026</div>';
+        clearSkewT('Select valid time to load sounding');
+        state.meteogramFetched = false;
+        state.cycle = '';
+        state.steps = [];
+        btnDownloadMet.disabled = true;
+        updateInfo();
+
+        fetch('/api/meteogram/' + encodeURIComponent(model) +
+              '?lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6))
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            state.steps = data.steps || [];
+            state.cycle = data.cycle || '';
+            state.meteogramFetched = true;
+            state._meteogramData = data;
+
+            Meteogram.renderMeteogram(data, 'pf-meteogram-chart');
+            btnDownloadMet.disabled = false;
+            updateInfo();
+
+            if (canResolveStep()) {
+              loadSkewT();
+            }
+          })
+          .catch(function (err) {
+            meteogramChart.innerHTML =
+              '<div class="pf-placeholder">Failed to load: ' + err.message + '</div>';
+            btnDownloadMet.disabled = true;
+            infoEl.textContent = 'Failed to load data';
+            infoEl.className = 'pf-info pf-info--warn';
+          });
+      }
+
+      function onMetInputChange() {
+        clearTimeout(state.debounceTimer);
+        if (!canFetchMeteogram()) return;
+        state.debounceTimer = setTimeout(fetchMeteogram, 500);
+      }
+
+      function loadSkewT() {
+        var resolved = resolveStep();
+        if (!resolved) {
+          clearSkewT('No data available for this valid time');
+          updateInfo();
+          return;
+        }
+
+        state.resolvedStepIndex = resolved.index;
+        state.resolvedStepHour = resolved.hour;
+        updateInfo();
+
+        var model = getModel();
+        var lat = getLat();
+        var lon = getLon();
+
+        skewtPlaceholder.style.display = 'flex';
+        skewtPlaceholder.textContent = 'Loading sounding\u2026';
+        skewtInfobox.style.display = 'none';
+        state.profileData = null;
+
+        var imgUrl = '/api/skewt_image/' + encodeURIComponent(model) + '/' + resolved.index +
+          '?lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6);
+        var profileUrl = '/api/skewt_profile/' + encodeURIComponent(model) + '/' + resolved.index +
+          '?lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6);
+
+        skewtImg.onload = function () {
+          skewtImg.style.display = 'block';
+          skewtPlaceholder.style.display = 'none';
+        };
+        skewtImg.onerror = function () {
+          skewtImg.style.display = 'none';
+          skewtPlaceholder.textContent = 'Failed to load Skew-T chart';
+        };
+        skewtImg.src = imgUrl;
+        btnDownloadSkewT.disabled = false;
+        btnDownloadSkewT._imgUrl = imgUrl;
+
+        fetch(profileUrl)
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            state.profileData = data;
+            setupCursor();
+          })
+          .catch(function () {
+            state.profileData = null;
+          });
+      }
+
+      function onValidTimeChange() {
+        if (!state.meteogramFetched) return;
+        if (canResolveStep()) {
+          loadSkewT();
+        } else if (getValidDateTime() !== null) {
+          clearSkewT('No data available for this valid time');
+          updateInfo();
+        } else {
+          clearSkewT('Select valid time to load sounding');
+          updateInfo();
+        }
+      }
+
+      function setupCursor() {
+        if (!state.profileData || !state.profileData.levels) return;
+
+        var levels = state.profileData.levels.filter(function (l) {
+          return l.ny != null;
+        });
+        if (levels.length === 0) return;
+
+        skewtOverlay.onmousemove = function (e) {
+          var rect = skewtOverlay.getBoundingClientRect();
+          var my = e.clientY - rect.top;
+          var H = rect.height;
+          if (H === 0) return;
+
+          var nyCursor = 1 - my / H;
+          var closest = null;
+          var minDist = Infinity;
+          for (var i = 0; i < levels.length; i++) {
+            var d = Math.abs(levels[i].ny - nyCursor);
+            if (d < minDist) { minDist = d; closest = levels[i]; }
+          }
+
+          if (!closest) { skewtInfobox.style.display = 'none'; return; }
+
+          var lines = [];
+          lines.push('P: ' + Math.round(closest.p) + ' hPa');
+          if (closest.t != null) lines.push('T: ' + closest.t.toFixed(1) + ' \u00b0C');
+          if (closest.td != null) lines.push('Td: ' + closest.td.toFixed(1) + ' \u00b0C');
+          if (closest.spd != null && closest.dir != null) {
+            var kt = Math.round(closest.spd * 1.94384);
+            lines.push('Wind: ' + kt + ' kt @ ' + Math.round(closest.dir) + '\u00b0');
+          }
+
+          skewtInfobox.textContent = lines.join('\n');
+          skewtInfobox.style.display = 'block';
+        };
+
+        skewtOverlay.onmouseleave = function () {
+          skewtInfobox.style.display = 'none';
+        };
+      }
+
+      function updateInfo() {
+        var parts = [];
+        var warn = false;
+
+        if (state.cycle) {
+          var c = state.cycle;
+          parts.push('Init: ' + c.slice(0, 4) + '-' + c.slice(4, 6) + '-' + c.slice(6, 8) + ' ' + c.slice(8, 10) + 'Z');
+        }
+
+        if (state.resolvedStepHour !== null) {
+          parts.push('\u2192 +' + state.resolvedStepHour + 'h');
+        } else if (getValidDateTime() !== null && state.meteogramFetched) {
+          var dt = getValidDateTime();
+          parts.push('\u2014 No data at ' + dt.date + ' ' + String(dt.hour).padStart(2, '0') + 'Z');
+          warn = true;
+        }
+
+        var lat = getLat();
+        var lon = getLon();
+        if (lat !== null && lon !== null) {
+          var latStr = Math.abs(lat).toFixed(2) + '\u00b0' + (lat >= 0 ? 'N' : 'S');
+          var lonStr = Math.abs(lon).toFixed(2) + '\u00b0' + (lon >= 0 ? 'E' : 'W');
+          parts.push(latStr + ' ' + lonStr);
+        }
+
+        infoEl.textContent = parts.join('  ');
+        infoEl.className = 'pf-info' + (warn ? ' pf-info--warn' : '');
+      }
+
+      modelEl.addEventListener('change', function () {
+        if (canFetchMeteogram()) fetchMeteogram();
+      });
+      latEl.addEventListener('input', onMetInputChange);
+      lonEl.addEventListener('input', onMetInputChange);
+      dateTimeEl.addEventListener('input', function () {
+        clearTimeout(state.validTimeTimer);
+        if (!state.meteogramFetched) return;
+        state.validTimeTimer = setTimeout(onValidTimeChange, 600);
+      });
+
+      btnDownloadSkewT.addEventListener('click', function () {
+        if (!btnDownloadSkewT._imgUrl) return;
+        var a = document.createElement('a');
+        a.href = btnDownloadSkewT._imgUrl;
+        a.download = 'skewt.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      btnDownloadMet.addEventListener('click', function () {
+        if (!state.meteogramFetched) return;
+        Plotly.toImage('pf-meteogram-chart', { format: 'png', width: 1000, height: 500 })
+          .then(function (url) {
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'meteogram.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          });
+      });
+
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('model')) modelEl.value = params.get('model');
+      if (params.get('lat')) latEl.value = params.get('lat');
+      if (params.get('lon')) lonEl.value = params.get('lon');
+
+      btnDownloadSkewT.disabled = true;
+      btnDownloadMet.disabled = true;
+
+      if (canFetchMeteogram()) {
+        fetchMeteogram();
+      }
+    })();
+  </script>
+</body>
+</html>
