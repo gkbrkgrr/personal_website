@@ -721,10 +721,20 @@
       console.error('Failed to load border layers:', err);
     });
 
+    map.on('move', onMapMove);
     map.on('moveend', onMapMove);
     map.on('zoomend', onMapMove);
     map.on('resize', onMapResize);
     map.on('click', handleMapClick);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !state.clickedLatLng) return;
+      state.clickedLatLng = null;
+      state.clickDotDiv.style.display = 'none';
+      state.clickPopupDiv.style.display = 'none';
+      closeMeteogramPanel();
+      if (btnSkewT) btnSkewT.disabled = true;
+    });
 
     selModel.addEventListener('change', onModelChange);
     selShade.addEventListener('change', onShadeChange);

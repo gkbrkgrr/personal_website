@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="data:,">
-  <title>Point Forecasts — gkbrkgrr</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png?v=2">
+  <title>Point Forecasts by gkbrkgrr</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,11 +101,90 @@
       color: #94a3b8; font-style: italic; font-size: 0.88rem;
     }
 
+    .pf-skewt-nav {
+      position: absolute; z-index: 2; top: 50%;
+      transform: translateY(-50%);
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.85);
+      color: var(--slate-600); font-size: 0.85rem;
+      cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+      opacity: 0; pointer-events: none;
+    }
+    .pf-skewt-chart:hover .pf-skewt-nav:not(:disabled) {
+      opacity: 1; pointer-events: auto;
+    }
+    .pf-skewt-nav:hover:not(:disabled) {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .pf-skewt-nav:disabled { opacity: 0; pointer-events: none; cursor: default; }
+    .pf-skewt-nav--prev { left: 10px; }
+    .pf-skewt-nav--next { right: 10px; }
+
     .pf-meteogram-chart {
       flex: 1; min-height: 0; position: relative;
     }
     .pf-meteogram-chart .pf-placeholder {
       position: absolute;
+    }
+
+    /* ── Calendar ── */
+    .pf-calendar {
+      position: relative; display: inline-flex; align-items: center;
+    }
+    .pf-calendar__trigger {
+      display: flex; align-items: center; gap: 2px;
+      padding: 4px 7px; border: 1px solid var(--border); border-radius: 5px;
+      font-size: 0.8rem; font-family: inherit; color: var(--text);
+      background: var(--white); cursor: pointer; min-width: 140px;
+    }
+    .pf-calendar__trigger:hover { border-color: var(--accent); }
+    .pf-calendar__z {
+      font-size: 0.75rem; color: var(--slate-600); margin-left: 1px;
+    }
+    .pf-calendar__popover {
+      position: absolute; top: 110%; left: 0; z-index: 1000;
+      margin-top: 2px; padding: 10px;
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+      min-width: 245px; user-select: none;
+    }
+    .pf-calendar__header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text);
+    }
+    .pf-calendar__nav {
+      width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 5px;
+      background: var(--white); color: var(--slate-600); cursor: pointer;
+      font-size: 0.95rem; display: flex; align-items: center; justify-content: center;
+      line-height: 1; padding: 0;
+    }
+    .pf-calendar__nav:hover { background: var(--slate-100); }
+    .pf-calendar__weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      text-align: center; font-size: 0.68rem; color: var(--slate-500);
+      margin-bottom: 4px; padding: 0 2px;
+    }
+    .pf-calendar__grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .pf-calendar__day {
+      width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; border-radius: 4px; cursor: default; color: var(--slate-400);
+      margin: 0 auto;
+    }
+    .pf-calendar__day--outside { visibility: hidden; }
+    .pf-calendar__day--available {
+      color: var(--text); cursor: pointer; font-weight: 500;
+    }
+    .pf-calendar__day--available:hover {
+      background: var(--sky-100); color: var(--accent);
+    }
+    .pf-calendar__day--selected {
+      background: var(--accent) !important; color: #fff !important; font-weight: 600;
     }
 
     /* ── Responsive ── */
@@ -155,7 +234,7 @@
       .pf-skewt-chart {
         min-height: 300px;
       }
-    }
+    
   </style>
 </head>
 <body>
@@ -184,14 +263,29 @@
         </select>
       </label>
       <label>Lat
-        <input id="pf-lat" type="number" min="-90" max="90" step="0.01" placeholder="-90 … 90">
+        <input id="pf-lat" type="number" min="-90" max="90" step="0.01" placeholder="-90 … 90" value="41.10">
       </label>
       <label>Lon
-        <input id="pf-lon" type="number" min="-180" max="180" step="0.01" placeholder="-180 … 180">
+        <input id="pf-lon" type="number" min="-180" max="180" step="0.01" placeholder="-180 … 180" value="29.02">
       </label>
       <label>Valid Time (UTC)
-        <input id="pf-datetime" type="text" placeholder="YYYY-MM-DD HH" style="width:155px;">
-        <span style="font-size:0.78rem;color:var(--slate-600);">Z</span>
+        <input id="pf-datetime" type="hidden">
+        <div class="pf-calendar" id="pf-calendar">
+          <button type="button" class="pf-calendar__trigger" id="pf-calendar-trigger">
+            <span id="pf-calendar-display">--</span><span class="pf-calendar__z">Z</span>
+          </button>
+          <div class="pf-calendar__popover" id="pf-calendar-popover" style="display:none;">
+            <div class="pf-calendar__header">
+              <button type="button" class="pf-calendar__nav" id="pf-calendar-prev">&lsaquo;</button>
+              <span id="pf-calendar-month-label"></span>
+              <button type="button" class="pf-calendar__nav" id="pf-calendar-next">&rsaquo;</button>
+            </div>
+            <div class="pf-calendar__weekdays">
+              <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+            </div>
+            <div class="pf-calendar__grid" id="pf-calendar-grid"></div>
+          </div>
+        </div>
       </label>
       <button class="pf-btn" id="pf-download-skewt" disabled>Download Skew-T</button>
       <button class="pf-btn" id="pf-download-met" disabled>Download Meteogram</button>
@@ -204,6 +298,8 @@
       <div class="pf-skewt-chart" id="pf-skewt-container">
         <img id="pf-skewt-img" alt="Skew-T diagram" style="display:none">
         <svg class="pf-skewt-overlay" id="pf-skewt-overlay"></svg>
+        <button class="pf-skewt-nav pf-skewt-nav--prev" id="pf-skewt-prev" title="Previous step" disabled>&#9664;</button>
+        <button class="pf-skewt-nav pf-skewt-nav--next" id="pf-skewt-next" title="Next step" disabled>&#9654;</button>
         <div class="pf-skewt-infobox" id="pf-skewt-infobox"></div>
         <div class="pf-placeholder" id="pf-skewt-placeholder">Select valid time to load sounding</div>
       </div>
@@ -234,6 +330,15 @@
       var meteogramChart = document.getElementById('pf-meteogram-chart');
       var btnDownloadSkewT = document.getElementById('pf-download-skewt');
       var btnDownloadMet = document.getElementById('pf-download-met');
+      var btnSkewtPrev = document.getElementById('pf-skewt-prev');
+      var btnSkewtNext = document.getElementById('pf-skewt-next');
+      var calTrigger = document.getElementById('pf-calendar-trigger');
+      var calDisplay = document.getElementById('pf-calendar-display');
+      var calPopover = document.getElementById('pf-calendar-popover');
+      var calGrid = document.getElementById('pf-calendar-grid');
+      var calMonthLabel = document.getElementById('pf-calendar-month-label');
+      var calPrev = document.getElementById('pf-calendar-prev');
+      var calNext = document.getElementById('pf-calendar-next');
 
       var state = {
         debounceTimer: null,
@@ -244,6 +349,10 @@
         resolvedStepIndex: null,
         cycle: '',
         steps: [],
+        availableDates: {},
+        selectedDate: '',
+        calendarYear: 0,
+        calendarMonth: 0,
       };
 
       function getModel() { return modelEl.value; }
@@ -293,6 +402,23 @@
         return { index: idx, hour: desiredStep };
       }
 
+      function stepToValidTime(cycleStr, stepHour) {
+        var y = parseInt(cycleStr.slice(0, 4), 10);
+        var m = parseInt(cycleStr.slice(4, 6), 10) - 1;
+        var d = parseInt(cycleStr.slice(6, 8), 10);
+        var h = parseInt(cycleStr.slice(8, 10), 10);
+        var dt = new Date(Date.UTC(y, m, d, h) + stepHour * 3600000);
+        return dt.toISOString().slice(0, 10) + ' ' +
+               String(dt.getUTCHours()).padStart(2, '0');
+      }
+
+      function updateNavButtons() {
+        btnSkewtPrev.disabled = state.resolvedStepIndex === null ||
+          state.resolvedStepIndex <= 0;
+        btnSkewtNext.disabled = state.resolvedStepIndex === null ||
+          state.resolvedStepIndex >= state.steps.length - 1;
+      }
+
       function clearSkewT(msg) {
         skewtImg.src = '';
         skewtImg.style.display = 'none';
@@ -302,8 +428,11 @@
         state.profileData = null;
         state.resolvedStepHour = null;
         state.resolvedStepIndex = null;
+        state.selectedDate = '';
         btnDownloadSkewT.disabled = true;
         btnDownloadSkewT._imgUrl = null;
+        updateCalendarDisplay();
+        updateNavButtons();
       }
 
       function fetchMeteogram() {
@@ -332,11 +461,16 @@
             state.meteogramFetched = true;
             state._meteogramData = data;
 
+            buildAvailableDates();
+
             Meteogram.renderMeteogram(data, 'pf-meteogram-chart');
             btnDownloadMet.disabled = false;
             updateInfo();
 
             if (canResolveStep()) {
+              loadSkewT();
+            } else if (!getValidDateTime() && state.steps.length > 0) {
+              dateTimeEl.value = stepToValidTime(state.cycle, state.steps[0]);
               loadSkewT();
             }
           })
@@ -365,6 +499,11 @@
 
         state.resolvedStepIndex = resolved.index;
         state.resolvedStepHour = resolved.hour;
+        if (state.cycle) {
+          var vt = stepToValidTime(state.cycle, resolved.hour);
+          state.selectedDate = vt.split(' ')[0];
+          updateCalendarDisplay();
+        }
         updateInfo();
 
         var model = getModel();
@@ -384,6 +523,7 @@
         skewtImg.onload = function () {
           skewtImg.style.display = 'block';
           skewtPlaceholder.style.display = 'none';
+          updateNavButtons();
         };
         skewtImg.onerror = function () {
           skewtImg.style.display = 'none';
@@ -491,16 +631,106 @@
         infoEl.className = 'pf-info' + (warn ? ' pf-info--warn' : '');
       }
 
+      var MONTH_NAMES = ['January','February','March','April','May','June',
+                         'July','August','September','October','November','December'];
+
+      function buildAvailableDates() {
+        state.availableDates = {};
+        for (var i = 0; i < state.steps.length; i++) {
+          var vt = stepToValidTime(state.cycle, state.steps[i]);
+          var ds = vt.split(' ')[0];
+          if (!(ds in state.availableDates)) state.availableDates[ds] = i;
+        }
+      }
+
+      function updateCalendarDisplay() {
+        if (state.selectedDate && state.resolvedStepHour !== null) {
+          var vt = stepToValidTime(state.cycle, state.resolvedStepHour);
+          calDisplay.textContent = vt;
+        } else {
+          calDisplay.textContent = '--';
+        }
+      }
+
+      function findStepForDate(dateStr) {
+        for (var i = 0; i < state.steps.length; i++) {
+          if (stepToValidTime(state.cycle, state.steps[i]) === dateStr + ' 00') return i;
+        }
+        return state.availableDates[dateStr] != null ? state.availableDates[dateStr] : -1;
+      }
+
+      function renderCalendar(year, month) {
+        state.calendarYear = year;
+        state.calendarMonth = month;
+        calMonthLabel.textContent = MONTH_NAMES[month] + ' ' + year;
+
+        var firstDay = new Date(Date.UTC(year, month, 1));
+        var startDow = (firstDay.getUTCDay() + 6) % 7;
+        var daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        var prevMonthDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+        var html = '';
+        for (var d = startDow - 1; d >= 0; d--) {
+          html += '<div class="pf-calendar__day pf-calendar__day--outside">' + (prevMonthDays - d) + '</div>';
+        }
+        for (var d = 1; d <= daysInMonth; d++) {
+          var ds = year + '-' + String(month + 1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+          var cls = 'pf-calendar__day';
+          if (ds in state.availableDates) cls += ' pf-calendar__day--available';
+          if (ds === state.selectedDate) cls += ' pf-calendar__day--selected';
+          html += '<div class="' + cls + '"' + (ds in state.availableDates ? ' data-date="' + ds + '"' : '') + '>' + d + '</div>';
+        }
+        var totalCells = startDow + daysInMonth;
+        var gridCells = totalCells <= 35 ? 35 : 42;
+        for (var d = 1; d <= gridCells - totalCells; d++) {
+          html += '<div class="pf-calendar__day pf-calendar__day--outside">' + d + '</div>';
+        }
+        calGrid.innerHTML = html;
+      }
+
+      function openCalendar() {
+        if (!state.meteogramFetched) return;
+        var year, month;
+        if (state.selectedDate) {
+          var parts = state.selectedDate.split('-');
+          year = parseInt(parts[0], 10);
+          month = parseInt(parts[1], 10) - 1;
+        } else if (state.steps.length > 0) {
+          var vt = stepToValidTime(state.cycle, state.steps[0]);
+          var parts = vt.split(' ')[0].split('-');
+          year = parseInt(parts[0], 10);
+          month = parseInt(parts[1], 10) - 1;
+        } else {
+          var now = new Date();
+          year = now.getUTCFullYear();
+          month = now.getUTCMonth();
+        }
+        renderCalendar(year, month);
+        calPopover.style.display = 'block';
+      }
+
+      function closeCalendar() {
+        calPopover.style.display = 'none';
+      }
+
+      function selectDate(dateStr) {
+        var idx = findStepForDate(dateStr);
+        if (idx === -1) return;
+        var stepHour = state.steps[idx];
+        state.resolvedStepIndex = idx;
+        state.resolvedStepHour = stepHour;
+        dateTimeEl.value = stepToValidTime(state.cycle, stepHour);
+        state.selectedDate = dateStr;
+        updateCalendarDisplay();
+        closeCalendar();
+        loadSkewT();
+      }
+
       modelEl.addEventListener('change', function () {
         if (canFetchMeteogram()) fetchMeteogram();
       });
       latEl.addEventListener('input', onMetInputChange);
       lonEl.addEventListener('input', onMetInputChange);
-      dateTimeEl.addEventListener('input', function () {
-        clearTimeout(state.validTimeTimer);
-        if (!state.meteogramFetched) return;
-        state.validTimeTimer = setTimeout(onValidTimeChange, 600);
-      });
 
       btnDownloadSkewT.addEventListener('click', function () {
         if (!btnDownloadSkewT._imgUrl) return;
@@ -525,12 +755,66 @@
           });
       });
 
+      function navigateStep(delta) {
+        var newIdx = state.resolvedStepIndex + delta;
+        if (newIdx < 0 || newIdx >= state.steps.length) return;
+        var stepHour = state.steps[newIdx];
+        state.resolvedStepIndex = newIdx;
+        state.resolvedStepHour = stepHour;
+        dateTimeEl.value = stepToValidTime(state.cycle, stepHour);
+        loadSkewT();
+      }
+
+      btnSkewtPrev.addEventListener('click', function () { navigateStep(-1); });
+      btnSkewtNext.addEventListener('click', function () { navigateStep(1); });
+
+      calTrigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (calPopover.style.display === 'none') {
+          openCalendar();
+        } else {
+          closeCalendar();
+        }
+      });
+
+      calPrev.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var m = state.calendarMonth - 1;
+        var y = state.calendarYear;
+        if (m < 0) { m = 11; y--; }
+        renderCalendar(y, m);
+      });
+
+      calNext.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var m = state.calendarMonth + 1;
+        var y = state.calendarYear;
+        if (m > 11) { m = 0; y++; }
+        renderCalendar(y, m);
+      });
+
+      calPopover.addEventListener('click', function (e) {
+        e.stopPropagation();
+      });
+
+      calGrid.addEventListener('click', function (e) {
+        var el = e.target;
+        if (el.classList.contains('pf-calendar__day--available') && el.dataset.date) {
+          selectDate(el.dataset.date);
+        }
+      });
+
+      document.addEventListener('click', function () {
+        if (calPopover.style.display !== 'none') {
+          closeCalendar();
+        }
+      });
+
       var params = new URLSearchParams(window.location.search);
       if (params.get('model')) modelEl.value = params.get('model');
       if (params.get('lat')) latEl.value = params.get('lat');
       if (params.get('lon')) lonEl.value = params.get('lon');
 
-      btnDownloadSkewT.disabled = true;
       btnDownloadMet.disabled = true;
 
       if (canFetchMeteogram()) {
