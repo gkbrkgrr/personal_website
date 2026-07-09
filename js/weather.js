@@ -362,6 +362,20 @@
     });
   }
 
+  // ---- Tile preloading ----
+  function preloadTiles(urlFn, stepIdx, coords) {
+    var offset = 3;
+    var stepsLen = state.steps.length;
+    for (var d = -offset; d <= offset; d++) {
+      if (d === 0) continue;
+      var adj = stepIdx + d;
+      if (adj >= 0 && adj < stepsLen) {
+        var img = new Image();
+        img.src = urlFn(adj, coords);
+      }
+    }
+  }
+
   // ---- Shade tile layer ----
   function updateShadeLayer() {
     if (state.shade === 'none') {
@@ -383,6 +397,17 @@
       });
       shadeTileLayer._shadeVar = state.shade;
       shadeTileLayer._shadeModel = state.model;
+
+      shadeTileLayer._urlFn = function (step, coords) {
+        return '/tiles/' + state.model + '/' + shadeTileLayer._shadeVar + '/' + step +
+          '/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
+      };
+      shadeTileLayer.on('tileload', function (e) {
+        if (shadeTileLayer._step === state.stepIdx) {
+          preloadTiles(shadeTileLayer._urlFn, state.stepIdx, e.coords);
+        }
+      });
+
       shadeTileLayer.addTo(map);
     }
 
@@ -416,6 +441,18 @@
       });
       isoTileLayer._isoVar = state.isoline;
       isoTileLayer._isoModel = state.model;
+
+      isoTileLayer._urlFn = function (step, coords) {
+        return '/isoline/' + state.model + '/' + isoTileLayer._isoVar + '/' + step +
+          '/' + coords.z + '/' + coords.x + '/' + coords.y + '.png' +
+          '?width=' + selIsoWidth.value + '&color=' + (selIsoColor.checked ? '1' : '0');
+      };
+      isoTileLayer.on('tileload', function (e) {
+        if (isoTileLayer._step === state.stepIdx) {
+          preloadTiles(isoTileLayer._urlFn, state.stepIdx, e.coords);
+        }
+      });
+
       isoTileLayer.addTo(map);
       isoTileLayer.bringToFront();
     }
@@ -451,6 +488,19 @@
       });
       windTileLayer._windVar = state.wind;
       windTileLayer._windModel = state.model;
+
+      windTileLayer._urlFn = function (step, coords) {
+        return '/windbarbs/' + state.model + '/' + windTileLayer._windVar + '/' + step +
+          '/' + coords.z + '/' + coords.x + '/' + coords.y + '.png' +
+          '?color=' + (selWindColor.checked ? '1' : '0') +
+          '&density=' + selWindDensity.value;
+      };
+      windTileLayer.on('tileload', function (e) {
+        if (windTileLayer._step === state.stepIdx) {
+          preloadTiles(windTileLayer._urlFn, state.stepIdx, e.coords);
+        }
+      });
+
       windTileLayer.addTo(map);
       windTileLayer.bringToFront();
     }

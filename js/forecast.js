@@ -220,6 +220,18 @@ var Forecast = (function () {
         if (clearBtn) clearBtn.style.display = 'flex';
       }
       fetchForecast();
+    } else {
+      state.lat = 41.104557;
+      state.lon = 29.026344;
+      state.name = 'Istanbul Technical University, Quatar Street, Re\u015Fitpa\u015Fa Mahallesi, Sar\u0131yer, Istanbul, Marmara Region, 34467, Turkey';
+      setModel('consensus');
+      var input = document.getElementById('fc-search-input');
+      if (input) {
+        input.value = state.name;
+      }
+      var clearBtn = document.getElementById('fc-search-clear');
+      if (clearBtn) clearBtn.style.display = 'flex';
+      fetchForecast();
     }
   }
 

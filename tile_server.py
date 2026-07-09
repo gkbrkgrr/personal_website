@@ -1673,7 +1673,7 @@ def _build_forecast_days(steps: list, forecast_data: dict, cycle: str,
             app_temp = _apparent_temperature(temp, rh if rh is not None else 50,
                                               wind_spd)
 
-        icon = _weather_icon(temp, pr, tc, rh if rh is not None else 50,
+        icon = _weather_icon(temp, round(pr, 1) if pr is not None else None, tc, rh if rh is not None else 50,
                               wind_spd, cp)
 
         entry = {
